@@ -1,0 +1,351 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Incident Response Orchestrator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --blue: #2563eb; --blue-light: #dbeafe; --blue-hover: #1d4ed8;
+            --green: #16a34a; --green-light: #dcfce7;
+            --yellow: #d97706; --yellow-light: #fef3c7;
+            --red: #dc2626; --red-light: #fee2e2;
+            --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+            --gray-400: #9ca3af; --gray-600: #4b5563; --gray-800: #1f2937;
+            --white: #ffffff;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -1px rgba(0,0,0,0.04);
+            --shadow-md: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
+        }
+        body { font-family: 'Nunito', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; padding: 0; }
+        .top-bar { background: var(--blue); color: white; text-align: center; padding: 10px; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.5px; }
+        header { background: var(--white); border-bottom: 2px solid var(--gray-200); padding: 20px 32px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow); }
+        .logo-icon { width: 48px; height: 48px; background: var(--blue); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+        .header-text h1 { font-size: 1.4rem; font-weight: 800; color: var(--gray-800); }
+        .header-text p { font-size: 0.85rem; color: var(--gray-400); font-weight: 600; margin-top: 2px; }
+        .status-badge { margin-left: auto; background: var(--green-light); color: var(--green); font-size: 0.8rem; font-weight: 700; padding: 6px 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; }
+        .status-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        main { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+        .intro-card { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1.5px solid #bfdbfe; border-radius: 16px; padding: 24px; margin-bottom: 24px; display: flex; gap: 16px; align-items: flex-start; }
+        .intro-icon { font-size: 36px; line-height: 1; }
+        .intro-card h2 { font-size: 1.1rem; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+        .intro-card p { font-size: 0.9rem; color: var(--gray-600); line-height: 1.6; }
+        .step-card { background: var(--white); border: 1.5px solid var(--gray-200); border-radius: 16px; padding: 28px; margin-bottom: 20px; box-shadow: var(--shadow); transition: box-shadow 0.2s; }
+        .step-card:hover { box-shadow: var(--shadow-md); }
+        .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .step-number { width: 36px; height: 36px; background: var(--blue); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; flex-shrink: 0; }
+        .step-title { font-size: 1rem; font-weight: 800; color: var(--gray-800); }
+        .step-subtitle { font-size: 0.8rem; color: var(--gray-400); font-weight: 600; margin-top: 2px; }
+        .category-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .cat-btn { padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--gray-200); background: var(--white); font-family: 'Nunito', sans-serif; font-size: 0.82rem; font-weight: 700; color: var(--gray-600); cursor: pointer; transition: all 0.2s; }
+        .cat-btn:hover, .cat-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+        .issue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .issue-btn { padding: 14px 16px; background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: 12px; cursor: pointer; text-align: left; transition: all 0.2s; font-family: 'Nunito', sans-serif; }
+        .issue-btn:hover { border-color: var(--blue); background: var(--blue-light); }
+        .issue-btn.selected { border-color: var(--blue); background: var(--blue-light); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .issue-btn .issue-icon { font-size: 1.3rem; margin-bottom: 5px; display: block; }
+        .issue-btn .issue-name { font-size: 0.82rem; font-weight: 700; color: var(--gray-800); display: block; }
+        .issue-btn .issue-desc { font-size: 0.73rem; color: var(--gray-400); font-weight: 600; display: block; margin-top: 2px; }
+        .divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--gray-400); font-size: 0.8rem; font-weight: 700; }
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
+        .input-wrapper { position: relative; }
+        .input-wrapper span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1rem; }
+        input[type="text"] { width: 100%; padding: 14px 14px 14px 42px; border: 1.5px solid var(--gray-200); border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--gray-800); background: var(--gray-50); transition: all 0.2s; }
+        input[type="text"]:focus { outline: none; border-color: var(--blue); background: white; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        input[type="text"]::placeholder { color: var(--gray-400); font-weight: 600; }
+        .run-btn { width: 100%; padding: 16px; background: var(--blue); color: white; border: none; border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; letter-spacing: 0.3px; margin-top: 20px; }
+        .run-btn:hover { background: var(--blue-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37,99,235,0.3); }
+        .run-btn:disabled { background: var(--gray-200); color: var(--gray-400); cursor: not-allowed; transform: none; box-shadow: none; }
+        .progress-steps { display: none; gap: 0; margin-bottom: 20px; background: white; border: 1.5px solid var(--gray-200); border-radius: 12px; overflow: hidden; }
+        .progress-steps.show { display: flex; }
+        .prog-step { flex: 1; padding: 12px 8px; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--gray-400); background: var(--gray-50); border-right: 1px solid var(--gray-200); transition: all 0.4s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .prog-step:last-child { border-right: none; }
+        .prog-step .prog-icon { font-size: 1.1rem; }
+        .prog-step.active { background: var(--blue-light); color: var(--blue); }
+        .prog-step.done { background: var(--green-light); color: var(--green); }
+        .result-box { display: none; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--gray-200); }
+        .result-box.show { display: block; }
+        .result-header { padding: 14px 20px; font-size: 0.85rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+        .result-header.success { background: var(--green-light); color: var(--green); border-bottom: 1.5px solid #bbf7d0; }
+        .result-header.warning { background: var(--yellow-light); color: var(--yellow); border-bottom: 1.5px solid #fde68a; }
+        .result-header.error { background: var(--red-light); color: var(--red); border-bottom: 1.5px solid #fecaca; }
+        .result-body { background: #0f172a; padding: 20px; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: #94a3b8; line-height: 1.8; max-height: 320px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+        .result-body .cmd-line { color: #38bdf8; }
+        .result-body .out-line { color: #e2e8f0; }
+        .how-it-works { background: white; border: 1.5px solid var(--gray-200); border-radius: 16px; padding: 24px; margin-top: 24px; }
+        .how-title { font-size: 0.95rem; font-weight: 800; color: var(--gray-600); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .steps-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .flow-item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+        .flow-icon-box { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+        .flow-label { font-size: 0.72rem; font-weight: 700; color: var(--gray-600); }
+        .flow-arrow { font-size: 1.2rem; color: var(--gray-400); margin-top: -14px; }
+        .severity-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; margin-left: 8px; }
+        .sev-critical { background: #fee2e2; color: #dc2626; }
+        .sev-high { background: #fef3c7; color: #d97706; }
+        .sev-medium { background: #dbeafe; color: #2563eb; }
+        .sev-low { background: #dcfce7; color: #16a34a; }
+        @media (max-width: 600px) { .issue-grid { grid-template-columns: 1fr; } .steps-flow { justify-content: center; } header { padding: 16px; } .flow-arrow { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">🔒 Autonomous SOC &nbsp;|&nbsp; AI · LangGraph · FastAPI &nbsp;|&nbsp; 6 Agents Active</div>
+
+<header>
+    <div class="logo-icon">🛡️</div>
+    <div class="header-text">
+        <h1>Autonomous Incident Response Orchestrator</h1>
+        <p>AI-Powered Multi-Agent Security Operations</p>
+    </div>
+    <div class="status-badge">
+        <div class="status-dot"></div>
+        System Online
+    </div>
+</header>
+
+<main>
+    <div class="intro-card">
+        <div class="intro-icon">🤖</div>
+        <div>
+            <h2>6-Agent AI Pipeline — Ready to Respond</h2>
+            <p>Select a system issue below. The AI will run <strong>Alert → Classifier → Runbook → Remediation → Integrations → PostMortem</strong> agents automatically and diagnose your system.</p>
+        </div>
+    </div>
+
+    <div class="step-card">
+        <div class="step-header">
+            <div class="step-number">1</div>
+            <div>
+                <div class="step-title">Select an incident or system issue</div>
+                <div class="step-subtitle">Pick from common issues below, or type your own</div>
+            </div>
+        </div>
+        <div class="category-tabs">
+            <button class="cat-btn active" onclick="filterCat('all', this)">🗂️ All Issues</button>
+            <button class="cat-btn" onclick="filterCat('network', this)">🌐 Internet & Network</button>
+            <button class="cat-btn" onclick="filterCat('system', this)">💻 My Computer</button>
+            <button class="cat-btn" onclick="filterCat('hardware', this)">🔧 Hardware</button>
+        </div>
+        <div class="issue-grid" id="issueGrid">
+            <button class="issue-btn" data-cat="network" data-value="Cannot reach google.com" onclick="selectIssue(this)">
+                <span class="issue-icon">🌐</span>
+                <span class="issue-name">Website Not Opening</span>
+                <span class="issue-desc">Can't visit a website? Test connection</span>
+            </button>
+            <button class="issue-btn" data-cat="network" data-value="DNS Resolution Failed" onclick="selectIssue(this)">
+                <span class="issue-icon">🔄</span>
+                <span class="issue-name">Internet Problems (DNS)</span>
+                <span class="issue-desc">Pages not loading? Clear DNS cache</span>
+            </button>
+            <button class="issue-btn" data-cat="network" data-value="Show me active network connections" onclick="selectIssue(this)">
+                <span class="issue-icon">🔌</span>
+                <span class="issue-name">See Active Connections</span>
+                <span class="issue-desc">Who is my PC connected to right now?</span>
+            </button>
+            <button class="issue-btn" data-cat="network" data-value="Show me local network devices" onclick="selectIssue(this)">
+                <span class="issue-icon">📡</span>
+                <span class="issue-name">Devices on My Network</span>
+                <span class="issue-desc">See all devices on your local network</span>
+            </button>
+            <button class="issue-btn" data-cat="system" data-value="Check system memory and stats" onclick="selectIssue(this)">
+                <span class="issue-icon">💻</span>
+                <span class="issue-name">My PC's Full Info</span>
+                <span class="issue-desc">RAM, OS version, and system details</span>
+            </button>
+            <button class="issue-btn" data-cat="system" data-value="List running processes" onclick="selectIssue(this)">
+                <span class="issue-icon">⚙️</span>
+                <span class="issue-name">Running Programs</span>
+                <span class="issue-desc">See all programs running right now</span>
+            </button>
+            <button class="issue-btn" data-cat="system" data-value="What is the computer name?" onclick="selectIssue(this)">
+                <span class="issue-icon">🖥️</span>
+                <span class="issue-name">My Computer's Name</span>
+                <span class="issue-desc">Find out your PC's network hostname</span>
+            </button>
+            <button class="issue-btn" data-cat="hardware" data-value="What is the MAC address of this machine?" onclick="selectIssue(this)">
+                <span class="issue-icon">🏷️</span>
+                <span class="issue-name">My MAC Address</span>
+                <span class="issue-desc">Find your network card's unique ID</span>
+            </button>
+            <button class="issue-btn" data-cat="hardware" data-value="Check hard disk volume name" onclick="selectIssue(this)">
+                <span class="issue-icon">💾</span>
+                <span class="issue-name">Hard Disk Info</span>
+                <span class="issue-desc">Check disk label and serial number</span>
+            </button>
+        </div>
+        <div class="divider">OR TYPE YOUR OWN INCIDENT</div>
+        <div class="input-wrapper">
+            <span>✏️</span>
+            <input type="text" id="errorInput" placeholder="e.g. Suspicious process detected, high CPU usage...">
+        </div>
+    </div>
+
+    <div class="step-card" style="padding: 20px 28px;">
+        <div class="step-header" style="margin-bottom: 0;">
+            <div class="step-number">2</div>
+            <div>
+                <div class="step-title">Run the 6-agent AI pipeline</div>
+                <div class="step-subtitle">AI will analyze, classify severity, execute, and generate RCA report</div>
+            </div>
+        </div>
+        <button class="run-btn" id="submitBtn" onclick="triggerIncident()">
+            🚀 Start Incident Response
+        </button>
+    </div>
+
+    <div class="progress-steps" id="progressSteps">
+        <div class="prog-step" id="prog1"><span class="prog-icon">🕵️</span><span>Alert</span></div>
+        <div class="prog-step" id="prog2"><span class="prog-icon">🔍</span><span>Classifier</span></div>
+        <div class="prog-step" id="prog3"><span class="prog-icon">📖</span><span>Runbook</span></div>
+        <div class="prog-step" id="prog4"><span class="prog-icon">🛠️</span><span>Remediation</span></div>
+        <div class="prog-step" id="prog5"><span class="prog-icon">🔔</span><span>Integrations</span></div>
+        <div class="prog-step" id="prog6"><span class="prog-icon">📝</span><span>RCA Report</span></div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <div class="result-header" id="resultHeader"></div>
+        <div class="result-body" id="resultBody"></div>
+    </div>
+
+    <div class="how-it-works">
+        <div class="how-title">ℹ️ How the 6-agent pipeline works</div>
+        <div class="steps-flow">
+            <div class="flow-item"><div class="flow-icon-box" style="background:#dbeafe;">🕵️</div><div class="flow-label">Alert<br>Agent</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-item"><div class="flow-icon-box" style="background:#ede9fe;">🔍</div><div class="flow-label">Classifier<br>Agent</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-item"><div class="flow-icon-box" style="background:#fef3c7;">📖</div><div class="flow-label">Runbook<br>Agent</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-item"><div class="flow-icon-box" style="background:#dcfce7;">🛠️</div><div class="flow-label">Remediation<br>Agent</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-item"><div class="flow-icon-box" style="background:#fce7f3;">🔔</div><div class="flow-label">Integrations<br>Agent</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-item"><div class="flow-icon-box" style="background:#f1f5f9;">📝</div><div class="flow-label">PostMortem<br>Agent</div></div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const errorInput = document.getElementById('errorInput');
+
+    function filterCat(cat, btn) {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.issue-btn').forEach(b => {
+            b.style.display = (cat === 'all' || b.dataset.cat === cat) ? '' : 'none';
+        });
+    }
+
+    function selectIssue(btn) {
+        document.querySelectorAll('.issue-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        errorInput.value = btn.dataset.value;
+    }
+
+    function setProgress(step) {
+        for (let i = 1; i <= 6; i++) {
+            const el = document.getElementById('prog' + i);
+            el.classList.remove('active', 'done');
+            if (i < step) el.classList.add('done');
+            else if (i === step) el.classList.add('active');
+        }
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function formatOutput(text) {
+        return text.split('\n').map(line => {
+            if (line.startsWith('Automatically Executed:')) return `<span class="cmd-line">▶ ${line}</span>`;
+            return `<span class="out-line">${line}</span>`;
+        }).join('\n');
+    }
+
+    function getSeverityBadge(sev) {
+        if (!sev) return '';
+        const cls = { CRITICAL: 'sev-critical', HIGH: 'sev-high', MEDIUM: 'sev-medium', LOW: 'sev-low' };
+        return `<span class="severity-badge ${cls[sev] || 'sev-medium'}">${sev}</span>`;
+    }
+
+    async function triggerIncident() {
+        const inputValue = errorInput.value.trim();
+        const btn = document.getElementById('submitBtn');
+        const resultBox = document.getElementById('resultBox');
+        const resultHeader = document.getElementById('resultHeader');
+        const resultBody = document.getElementById('resultBody');
+        const progressSteps = document.getElementById('progressSteps');
+
+        if (!inputValue) {
+            resultBox.className = 'result-box show';
+            resultHeader.className = 'result-header warning';
+            resultHeader.innerHTML = '⚠️ Please select or type an incident first!';
+            resultBody.innerHTML = '<span class="out-line">Choose one of the issue cards above, or type your incident in the text box.</span>';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Running AI pipeline...';
+        resultBox.className = 'result-box';
+        progressSteps.className = 'progress-steps show';
+
+        setProgress(1); await sleep(600);
+        setProgress(2); await sleep(800);
+        setProgress(3);
+
+        try {
+            const response = await fetch('/webhook/alert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ error_message: inputValue })
+            });
+
+            const data = await response.json();
+            await sleep(1200);
+            setProgress(4); await sleep(700);
+            setProgress(5); await sleep(600);
+            setProgress(6); await sleep(500);
+
+            for (let i = 1; i <= 6; i++) {
+                document.getElementById('prog' + i).classList.remove('active');
+                document.getElementById('prog' + i).classList.add('done');
+            }
+
+            resultBox.className = 'result-box show';
+            const isError = data.status === "System Error" ||
+                (data.action_taken && (data.action_taken.includes("Safety Block") || data.action_taken.includes("Execution Failed")));
+
+            const sevBadge = getSeverityBadge(data.severity);
+
+            if (isError) {
+                resultHeader.className = 'result-header warning';
+                resultHeader.innerHTML = '⚠️ Could not run command' + sevBadge;
+            } else {
+                resultHeader.className = 'result-header success';
+                resultHeader.innerHTML = '✅ Incident resolved — RCA report saved' + sevBadge;
+            }
+
+            let output = formatOutput(data.action_taken || '');
+            if (data.integrations) {
+                output += '\n<span class="cmd-line">─── Integrations ───</span>\n<span class="out-line">' + data.integrations + '</span>';
+            }
+            resultBody.innerHTML = output;
+
+        } catch (err) {
+            for (let i = 1; i <= 6; i++) document.getElementById('prog' + i).classList.remove('active', 'done');
+            resultBox.className = 'result-box show';
+            resultHeader.className = 'result-header error';
+            resultHeader.innerHTML = '❌ Connection error';
+            resultBody.innerHTML = '<span class="out-line">Could not reach backend server.\nMake sure main.py is running:\n\n  uvicorn main:app --reload</span>';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '🚀 Start Incident Response';
+        }
+    }
+</script>
+</body>
+</html>
+HTMLEOF
+echo "done"
